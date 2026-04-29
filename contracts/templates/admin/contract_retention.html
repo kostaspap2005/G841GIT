@@ -1,0 +1,95 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div id="content-main">
+    {% if request.user.is_superuser %}
+    <div class="module" style="padding: 15px; margin-bottom: 20px; background: #f8f8f8; border: 1px solid #ddd; border-radius: 8px;">
+        <form method="get" style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+    <div>
+        <label style="font-weight: bold;">Πωλητής:</label>
+        <select name="user_id" style="padding: 5px; border: 1px solid #ccc; border-radius: 4px;">
+            <option value="">Όλοι οι πωλητές</option>
+            {% for u in all_users %}
+                <option value="{{ u.id }}" {% if request.GET.user_id == u.id|stringformat:"s" %}selected{% endif %}>{{ u.username }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+    <label style="font-weight: bold;">Τύπος:</label>
+    <select name="type" style="padding: 5px; border: 1px solid #ccc; border-radius: 4px;">
+        <option value="">Όλοι οι τύποι</option>
+        {% for ct in contract_types %}
+            <option value="{{ ct.id }}" {% if request.GET.type == ct.id|stringformat:"s" %}selected{% endif %}>{{ ct.name }}</option>
+        {% endfor %}
+    </select>
+</div>
+    <div style="display: flex; gap: 5px;">
+        <button type="submit" class="button" style="background: #417690; color: white; border: none; padding: 6px 15px; border-radius: 4px; cursor: pointer;">Φιλτράρισμα</button>
+        <a href="?" style="background: #999; color: white; text-decoration: none; padding: 6px 15px; border-radius: 4px; font-size: 12px;">Καθαρισμός</a>
+    </div>
+</form>
+    </div>
+    {% endif %}
+
+    <div style="background: #264b5d; color: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+        <h2 style="margin:0; color: white;">Εκκρεμείς Ανανεώσεις ({{ contracts|length }})</h2>
+        <a href="../" style="color: #add8e6; text-decoration: none; font-weight: bold;">← Πίσω στη Λίστα</a>
+    </div>
+
+    <div class="module" style="border-radius: 10px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
+        <table style="width: 100%; border-collapse: collapse; background: white;">
+            <thead>
+                <tr style="background: #34495e; color: white;">
+                    <th style="padding: 12px 10px; text-align: left;">ΠΕΛΑΤΗΣ</th>
+                    <th style="padding: 12px 10px; text-align: left;">ΤΥΠΟΣ</th>
+                    <th style="padding: 12px 10px; text-align: center;">ΗΜ. ΛΗΞΗΣ</th>
+                    <th style="padding: 12px 10px; text-align: center;">ΚΑΤΑΣΤΑΣΗ</th>
+                    <th style="padding: 12px 10px; text-align: center;">ΕΝΕΡΓΕΙΑ</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in contracts %}
+                <tr style="border-bottom: 1px solid #eee; {% if c.days_remaining < 0 %}background: #fff0f0;{% endif %}">
+                    <td style="padding: 12px 10px;">
+                        <strong style="color: #2c3e50;">{{ c.full_name }}</strong><br>
+                        <small style="color: #7f8c8d;">{{ c.phone }}</small>
+                        {% if request.user.is_superuser %}
+                        <br><small style="color: #417690;">Πωλητής: {{ c.user.username }}</small>
+                        {% endif %}
+                    </td>
+                    <td style="padding: 12px 10px; color: #34495e;">{{ c.get_type_display }}</td>
+                    <td style="padding: 12px 10px; text-align: center; color: #2c3e50;">{{ c.exp_date|date:"d/m/Y" }}</td>
+                    <td style="padding: 12px 10px; text-align: center;">
+                        {% if c.days_remaining < 0 %}
+                            <span style="color: #e74c3c; font-weight: bold;">ΛΗΞΗ ΠΡΙΝ {{ c.abs_days_remaining }} ημ.</span>
+                        {% else %}
+                            <span style="color: #f39c12; font-weight: bold;">ΛΗΓΕΙ ΣΕ {{ c.days_remaining }} ημ.</span>
+                        {% endif %}
+                        <br>
+                        <small style="color: #95a5a6; font-style: italic;">
+                            ({{ c.get_renewal_status_display|default:"Μη ανανεωμένο" }})
+                        </small>
+                    </td>
+                    <td style="padding: 12px 10px; text-align: center;">
+                        <div style="display: flex; gap: 8px; justify-content: center;">
+                            <a href="{% url 'admin:contract-update-status' c.id 'DONE' %}" 
+                               style="background: #27ae60; color: white; padding: 6px 10px; border-radius: 4px; text-decoration: none; font-size: 10px; font-weight: bold; transition: 0.2s;" 
+                               onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">ΑΝΑΝΕΩΘΗΚΕ</a>
+                            
+                            <a href="{% url 'admin:contract-update-status' c.id 'THINKING' %}" 
+                               style="background: #f1c40f; color: #2c3e50; padding: 6px 10px; border-radius: 4px; text-decoration: none; font-size: 10px; font-weight: bold; transition: 0.2s;"
+                               onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">ΤΟ ΣΚΕΦΤΕΤΑΙ</a>
+                            
+                            <a href="{% url 'admin:contract-update-status' c.id 'CANCELLED' %}" 
+                               style="background: #e74c3c; color: white; padding: 6px 10px; border-radius: 4px; text-decoration: none; font-size: 10px; font-weight: bold; transition: 0.2s;"
+                               onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">ΟΧΙ ΑΝΑΝΕΩΣΗ</a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" style="padding: 30px; text-align: center; color: #7f8c8d; font-style: italic;">Δεν βρέθηκαν εκκρεμείς ανανεώσεις με αυτά τα κριτήρια.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

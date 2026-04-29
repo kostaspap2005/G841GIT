@@ -1,0 +1,1 @@
+web: gunicorn g841_project.wsgi:application

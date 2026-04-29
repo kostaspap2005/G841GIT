@@ -1,0 +1,112 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div id="content-main">
+    
+    <div class="module" style="padding: 15px; margin-bottom: 20px; background: #f8f8f8; border: 1px solid #ddd;">
+        <form method="get" id="filter-form" style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+            {% if request.GET.user_id %}<input type="hidden" name="user_id" id="selected_user_id" value="{{ request.GET.user_id }}">{% endif %}
+            
+            <div><label>Από:</label> <input type="date" name="start_date" value="{{ start_date }}" class="vDateField"></div>
+            <div><label>Έως:</label> <input type="date" name="end_date" value="{{ end_date }}" class="vDateField"></div>
+            
+            <button type="submit" class="button" style="background: #417690;">Εφαρμογή</button>
+            
+            {% if request.user.is_superuser %}
+            <button type="button" onclick="exportExcel()" class="button" style="background: #28a745;">Εξαγωγή σε Excel</button>
+            {% endif %}
+            
+            <a href="?" class="button" style="background: #999; text-decoration: none; padding: 5px 15px; color: white; border-radius: 4px;">Καθαρισμός</a>
+        </form>
+    </div>
+
+    <div class="module" style="padding: 20px; margin-bottom: 25px; background: white; border: 1px solid #ccc;">
+        <h3>Πορεία Πωλήσεων (Πόντοι ανά Ημέρα)</h3>
+        <div style="height: 250px;">
+            <canvas id="salesChart"></canvas>
+        </div>
+    </div>
+
+    <div style="background: #264b5d; color: white; padding: 15px; border-radius: 8px; margin-bottom: 25px; display: flex; justify-content: space-between;">
+        <h2 style="margin:0; color: white;">Σύνολο Πόντων: {{ grand_total }}</h2>
+        <a href="../" style="color: #add8e6; text-decoration: none;">← Πίσω στη Λίστα</a>
+    </div>
+
+    {% if request.user.is_superuser %}
+    <div class="module" style="margin-bottom: 30px; padding: 15px;">
+        <h3>Επιλογή Πωλητή:</h3>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <a href="?start_date={{ start_date }}&end_date={{ end_date }}" style="padding: 8px 15px; background: {% if not request.GET.user_id %}#417690{% else %}#eee{% endif %}; color: {% if not request.GET.user_id %}white{% else %}#333{% endif %}; text-decoration: none; border-radius: 20px;">ΓΕΝΙΚΗ ΕΙΚΟΝΑ</a>
+            {% for user_stat in all_users_stats %}
+                <a href="?user_id={{ user_stat.user__id }}&start_date={{ start_date }}&end_date={{ end_date }}" style="padding: 8px 15px; background: {% if request.GET.user_id|add:0 == user_stat.user__id %}#79aec8{% else %}#f8f8f8{% endif %}; color: {% if request.GET.user_id|add:0 == user_stat.user__id %}white{% else %}#555{% endif %}; text-decoration: none; border-radius: 20px;">{{ user_stat.user__username }}: {{ user_stat.total }}</a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="module">
+        <table style="width: 100%;">
+            <caption style="text-align: left; padding: 10px; background: #417690; color: white; font-weight: bold;">
+                Ανάλυση: {{ selected_username|default:"Γραφείο" }}
+            </caption>
+            <thead>
+                <tr>
+                    <th style="text-align: left; padding: 10px;">Κατηγορία</th>
+                    <th style="text-align: left; padding: 10px;">Πόντοι</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in office_category_stats %}
+                <tr>
+                    <td style="padding: 10px; border-bottom: 1px solid #eee;">{{ stat.type__name }}</td>
+                    <td style="padding: 10px; border-bottom: 1px solid #eee; font-weight: bold;">{{ stat.total }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="2" style="padding: 20px; text-align: center; color: #999;">Δεν βρέθηκαν δεδομένα για αυτή την περίοδο.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    function exportExcel() {
+        const start = document.getElementsByName('start_date')[0].value;
+        const end = document.getElementsByName('end_date')[0].value;
+        const userIdElem = document.getElementById('selected_user_id');
+        const userId = userIdElem ? userIdElem.value : '';
+        window.location.href = `../export-excel/?start_date=${start}&end_date=${end}&user_id=${userId}`;
+    }
+
+    const ctx = document.getElementById('salesChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ chart_labels|safe }},
+            datasets: [{
+                label: 'Πόντοι',
+                data: {{ chart_data|safe }},
+                borderColor: '#417690',
+                backgroundColor: 'rgba(65, 118, 144, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: { 
+                y: { beginAtZero: true } 
+            }
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "admin/index.html" %}
+
+{% block content_title %}{% endblock %}
+
+{% block sidebar %}
+    {# Αφήνουμε αυτό το μπλοκ άδειο για να εξαφανιστεί το sidebar #}
+{% endblock %}
+
+{% block content %}
+    <style>
+        /* Κάνουμε το κύριο περιεχόμενο να πιάνει όλο το πλάτος */
+        #content-main {
+            width: 100% !important;
+        }
+    </style>
+    {{ block.super }}
+{% endblock %}
